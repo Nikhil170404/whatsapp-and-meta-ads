@@ -20,9 +20,10 @@ import { QrCode,
   Home,
   Coins,
   Code2,
-  Workflow, UserPlus,
+  Workflow, UserPlus, Store,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LogoMark } from "@/components/Logo";
 import type { SessionUser } from "@/lib/auth/session";
 import { SafeImage } from "@/components/ui/safe-image";
 
@@ -60,6 +61,12 @@ function shortName(name: string | null | undefined, email: string | null | undef
 // Grouped by what the user is trying to do, with plain-language labels.
 const navGroups = [
   {
+    title: "Sell",
+    items: [
+      { name: "My store", href: "/wa/store", icon: Store },
+    ],
+  },
+  {
     title: "Reply to customers",
     items: [
       { name: "Overview", href: "/wa", icon: LayoutDashboard },
@@ -94,8 +101,8 @@ const navGroups = [
 // Bottom tab items for mobile — most-used features first
 const bottomTabs = [
   { name: "Home", href: "/wa", icon: Home },
+  { name: "Store", href: "/wa/store", icon: Store },
   { name: "Messages", href: "/wa/messages", icon: MessageSquare },
-  { name: "Automations", href: "/wa/automations", icon: Zap },
   { name: "Contacts", href: "/wa/contacts", icon: Users },
   { name: "More", href: "__more__", icon: MoreHorizontal },
 ];
@@ -118,9 +125,7 @@ export function WaSidebar({ user, planType: planTypeProp }: SidebarProps) {
           {/* Logo Section */}
           <div className="flex items-center h-20 px-8">
             <Link href="/wa" className="flex items-center gap-3 group">
-              <div className="flex h-9 w-9 items-center justify-center bg-lp-accent text-lp-ink">
-                <MessageSquare className="h-5 w-5 fill-current" aria-hidden />
-              </div>
+              <LogoMark />
               <span className="text-lg font-semibold tracking-tight text-lp-ink">ReplyKaro</span>
             </Link>
           </div>

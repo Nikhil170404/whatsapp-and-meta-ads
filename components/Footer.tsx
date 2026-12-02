@@ -23,6 +23,7 @@ const LINKS = {
   legal: [
     { label: "Privacy Policy", href: "/privacy" },
     { label: "Terms of Service", href: "/terms" },
+    { label: "Refunds", href: "/refunds" },
     { label: "Data Deletion", href: "/data-deletion" },
     { label: "Data Rights (DPDP)", href: "/data-request" },
   ],
@@ -45,7 +46,7 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-[13px] text-slate-400 leading-relaxed max-w-[200px]">
-              WhatsApp Business automation for businesses everywhere.
+              Online stores and customer messaging for businesses.
             </p>
             <div className="flex items-center gap-2 text-[11px] text-emerald-600 font-medium">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />

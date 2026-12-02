@@ -23,19 +23,26 @@ const securityHeaders = [
   },
   {
     key: "Referrer-Policy",
-    value: "origin-when-cross-origin",
+    value: "strict-origin-when-cross-origin",
+  },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
   },
   {
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://checkout.razorpay.com https://www.googletagmanager.com https://connect.facebook.net",
+      `script-src 'self'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"} 'unsafe-inline' https://checkout.razorpay.com https://www.googletagmanager.com https://connect.facebook.net`,
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'self'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https: https://www.googletagmanager.com https://www.facebook.com",
       "media-src 'self' https://*.supabase.co",
       "font-src 'self' data:",
       "connect-src 'self' https://*.supabase.co https://api.razorpay.com https://ipapi.co https://ipwho.is https://lumberjack.razorpay.com https://www.googletagmanager.com https://www.google-analytics.com https://graph.facebook.com https://www.facebook.com",
-      "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.facebook.com https://web.facebook.com",
+      "frame-src 'self' https://www.youtube-nocookie.com https://api.razorpay.com https://checkout.razorpay.com https://www.facebook.com https://web.facebook.com",
     ].join("; "),
   },
 ];

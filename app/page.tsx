@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
+import { StorePreview } from "@/components/landing/StorePreview";
+import { EasySteps } from "@/components/landing/EasySteps";
+import { TemplateStrip } from "@/components/landing/TemplateStrip";
+import { ARTICLES } from "@/lib/store-blog";
 import { ArrowRight } from "lucide-react";
 import { Stage, InlinePhone } from "@/components/landing/Stage";
 import { Reveal } from "@/components/landing/Reveal";
@@ -8,6 +13,15 @@ import { BroadcastFragment, ConsentFragment, FlowFragment, InboxFragment, RuleFr
 import { FAQS } from "@/lib/landing-faqs";
 
 const btn = "inline-flex min-h-12 items-center justify-center gap-2 px-7 text-base font-semibold transition active:scale-[0.98]";
+
+const SELL = [
+  ["Cart and checkout", "Customers pick products, add their address and order from any phone."],
+  ["Your own payment account", "Cash on delivery, your payment link, Razorpay or Stripe. The money goes straight to you."],
+  ["Orders and sales", "See every order, mark it shipped and watch your paid sales day by day."],
+  ["Your look, your domain", "Choose a theme and colour. Paid plans can use your own domain."],
+  ["Built to be found", "Each product gets its own page, sitemap entry and product data for search engines."],
+  ["Order emails", "Buyers and you get an email when an order comes in and when it is paid."],
+];
 
 const STEPS = [
   { stage: 1, title: "Answer the common questions in seconds", text: "Pick the words customers use, like price or hours, and write the reply once. It goes out day or night, with no one watching the phone." },
@@ -34,24 +48,52 @@ const FACTS = [
 export default function LandingPage() {
   return (
     <div className="bg-lp-ground pt-16 text-lp-ink">
-      <Stage>
-        {/* Hero */}
-        <section data-stage="0" className="py-12 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-center md:gap-10 lg:flex lg:min-h-[calc(100svh-4rem)] lg:flex-col lg:justify-center lg:py-12">
-          <div>
-          <h1 className="max-w-[16ch] text-[clamp(2.5rem,5.2vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.035em]">Answer every WhatsApp chat.</h1>
-          <p className="mt-6 max-w-[34rem] text-xl leading-relaxed text-lp-soft">Auto-replies, guided chats and broadcasts for your business, with every customer&apos;s consent recorded from the first message.</p>
+      <JsonLd />
+      {/* Hero: the headline beside the thing you get */}
+      <section className="mx-auto grid max-w-[1400px] items-center gap-12 px-5 py-12 sm:px-8 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:px-14">
+        <div>
+          <h1 className="max-w-[14ch] text-[clamp(2.5rem,5.2vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.035em]">Your online store, open in minutes.</h1>
+          <p className="mt-6 max-w-[34rem] text-xl leading-relaxed text-lp-soft">Add your products, share one link and take orders with cash, UPI or cards. Then reply to customers on WhatsApp from the same place.</p>
           <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link href="/signin" className={`${btn} bg-lp-accent text-lp-ink hover:bg-lp-accent-hover`}>Start free <ArrowRight className="h-5 w-5" aria-hidden /></Link>
-            <Link href="#how-it-works" className="py-2 text-base font-semibold underline-offset-4 hover:underline">See how it works</Link>
+            <Link href="#easy" className="py-2 text-base font-semibold underline-offset-4 hover:underline">See how easy it is</Link>
           </div>
-          <p className="mt-4 text-base text-lp-soft">No credit card. Live in minutes.</p>
-          </div>
-          <InlinePhone stage={0} />
+          <p className="mt-4 text-base text-lp-soft">No credit card. No commission on your sales.</p>
+        </div>
+        <StorePreview />
+      </section>
+
+      <section id="easy" className="scroll-mt-20 px-5 py-12 sm:px-8 md:py-20 lg:px-14">
+        <div className="mx-auto max-w-[1400px]">
+          <Reveal as="h2" className="max-w-[20ch] text-[clamp(2rem,3.4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em]">This is how easy it is.</Reveal>
+          <div className="mt-8"><EasySteps /></div>
+          <Link href="/how-it-works" className="mt-8 inline-block py-2 text-lg font-semibold underline">Read the full tutorial</Link>
+        </div>
+      </section>
+
+      <section className="px-5 pb-12 sm:px-8 md:pb-20 lg:px-14">
+        <div className="mx-auto max-w-[1400px]">
+          <Reveal as="h2" className="max-w-[24ch] text-[clamp(2rem,3.4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em]">A website for your kind of business.</Reveal>
+          <TemplateStrip />
+          <Link href="/templates" className="inline-block py-2 text-lg font-semibold underline">All templates</Link>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-14">
+        {/* Selling */}
+        <section id="store" className="scroll-mt-20 pb-12">
+          <Reveal as="h2" className="max-w-[20ch] text-[clamp(2rem,3.4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em]">Everything from product to payment.</Reveal>
+          <dl className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            {SELL.map(([t, d]) => (<div key={t}><dt className="text-xl font-semibold tracking-tight">{t}</dt><dd className="mt-1.5 text-lg leading-relaxed text-lp-soft">{d}</dd></div>))}
+          </dl>
         </section>
 
+      </div>
+
+      <Stage>
         {/* How it works */}
         <section id="how-it-works" className="scroll-mt-20 pb-8">
-          <Reveal as="h2" className="max-w-[18ch] text-[clamp(2rem,3.4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em]">Three jobs, handled while you work.</Reveal>
+          <Reveal as="h2" className="max-w-[18ch] text-[clamp(2rem,3.4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em]">Then let WhatsApp answer while you work.</Reveal>
           {STEPS.map((s) => (
             <article key={s.stage} data-stage={s.stage} className="py-8 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-center md:gap-10 lg:flex lg:min-h-[60svh] lg:flex-col lg:justify-center lg:py-12">
               <Reveal>
@@ -68,7 +110,7 @@ export default function LandingPage() {
           <Reveal as="h2" className="max-w-[20ch] text-[clamp(2rem,3.4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em]">Everything you need for WhatsApp.</Reveal>
           <div className="mt-8 space-y-10 lg:mt-12 lg:space-y-14">
             {FEATURES.map((f) => (
-              <Reveal key={f.title} className="grid gap-6 sm:grid-cols-[minmax(0,300px)_1fr] sm:items-start sm:gap-8 xl:grid-cols-[minmax(0,360px)_1fr] xl:gap-10">
+              <Reveal key={f.title} className="grid grid-cols-1 gap-6 overflow-hidden sm:grid-cols-[minmax(0,300px)_1fr] sm:items-start sm:gap-8 xl:grid-cols-[minmax(0,360px)_1fr] xl:gap-10">
                 {f.art}
                 <div className="max-w-[26rem]">
                   <h3 className="text-xl font-semibold tracking-tight">{f.title}</h3>
@@ -125,11 +167,19 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section className="px-5 pb-12 sm:px-8 md:pb-24 lg:px-14">
+        <div className="mx-auto max-w-[1400px]">
+          <h2 className="text-[clamp(2rem,3.4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em]">Guides for selling more.</h2>
+          <ul className="mt-8 grid gap-8 md:grid-cols-3">{ARTICLES.slice(0, 3).map((a) => <li key={a.slug}><Link href={`/blog/${a.slug}`} className="group block"><img src={a.picture} alt="" loading="lazy" className="aspect-[3/2] w-full object-cover" /><h3 className="mt-3 text-xl font-semibold leading-snug group-hover:underline">{a.title}</h3></Link></li>)}</ul>
+          <Link href="/blog" className="mt-6 inline-block py-2 text-lg font-semibold underline">All guides</Link>
+        </div>
+      </section>
+
       {/* Close */}
       <section className="bg-lp-accent px-5 py-12 text-lp-ink sm:px-8 md:py-24 lg:px-14">
         <div className="mx-auto max-w-[1400px]">
-          <h2 className="max-w-[12ch] text-[clamp(3rem,8vw,7rem)] font-semibold leading-[0.95] tracking-[-0.045em]">Reply to everyone.</h2>
-          <p className="mt-6 max-w-[30rem] text-xl leading-relaxed">Connect your number, switch on a first reply, and your next customer gets an answer straight away.</p>
+          <h2 className="max-w-[12ch] text-[clamp(3rem,8vw,7rem)] font-semibold leading-[0.95] tracking-[-0.045em]">Start selling today.</h2>
+          <p className="mt-6 max-w-[30rem] text-xl leading-relaxed">Name your business, add a product and share your store link with your next customer.</p>
           <Link href="/signin" className={`${btn} mt-9 bg-lp-ink text-white hover:bg-black`}>Start free <ArrowRight className="h-5 w-5" aria-hidden /></Link>
         </div>
       </section>

@@ -13,8 +13,6 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
-import { JsonLd } from "@/components/JsonLd";
-
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -25,11 +23,11 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.replykaro.in"),
   applicationName: "ReplyKaro",
   title: {
-    default: "ReplyKaro — WhatsApp Business Automation",
+    default: "Free Online Store Builder for Indian Businesses | ReplyKaro",
     template: "%s | ReplyKaro",
   },
   description:
-    "Automate WhatsApp Business replies, send template broadcasts and manage every chat in a shared inbox. Official WhatsApp Cloud API, consent tracking built in. Start free; paid plans from $12/mo (₹999).",
+    "Make your shop website in minutes: templates, cart, UPI and card payments, orders and WhatsApp replies. No commission on sales. Start free.",
   alternates: {
     languages: {
       "en-IN": "https://www.replykaro.in",
@@ -49,7 +47,7 @@ export const metadata: Metadata = {
     "apple-mobile-web-app-title": "ReplyKaro",
   },
   keywords: [
-    "replykaro", "whatsapp automation", "whatsapp business api", "whatsapp bot india",
+    "replykaro", "online store builder india", "ecommerce website for small business", "sell on whatsapp", "whatsapp automation", "whatsapp business api", "whatsapp bot india",
     "whatsapp marketing tool",
     "whatsapp auto responder", "whatsapp keyword trigger", "whatsapp broadcast tool",
     "whatsapp automation for small business", "whatsapp automation UPI", "whatsapp tool razorpay",
@@ -62,14 +60,14 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://www.replykaro.in",
     siteName: "ReplyKaro",
-    title: "ReplyKaro — WhatsApp Business Automation",
-    description: "Automate your WhatsApp Business conversations on the official Cloud API. Start free.",
+    title: "ReplyKaro — Online Store and Order Management",
+    description: "Your online store, orders, payments and customer messages in one place. Start free.",
     images: [{ url: "/opengraph-image" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "ReplyKaro — WhatsApp Business Automation",
-    description: "Automate your WhatsApp Business conversations on the official Cloud API. Start free.",
+    title: "ReplyKaro — Online Store and Order Management",
+    description: "Your online store, orders, payments and customer messages in one place. Start free.",
     images: ["/opengraph-image"],
     site: "@HelloReplykaro",
     creator: "@HelloReplykaro",
@@ -97,7 +95,6 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className={cn("font-sans", geist.variable)}>
       <body className={`${inter.variable} font-sans antialiased`}>
         <Providers>
-          <JsonLd />
           <Navigation />
           {children}
         </Providers>

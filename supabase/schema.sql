@@ -1076,8 +1076,287 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- ---------------------------------------------------------------------------
+-- 9b. ONLINE STORES: shop, products, orders
+-- Money is stored in the smallest unit (paise, cents). Prices and stock are decided
+-- here, never taken from the shopper's browser.
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS stores (
+  id                     UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id                UUID        NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  slug                   TEXT        NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$'),
+  name                   TEXT        NOT NULL,
+  tagline                TEXT,
+  about                  TEXT,
+  logo_url               TEXT,
+  banner_url             TEXT,
+  theme                  TEXT        NOT NULL DEFAULT 'clean',
+  accent_color           TEXT,
+  currency               TEXT        NOT NULL DEFAULT 'INR' CHECK (currency IN ('INR','USD')),
+  whatsapp_number        TEXT,
+  contact_email          TEXT,
+  city                   TEXT,
+  shipping_fee           BIGINT      NOT NULL DEFAULT 0 CHECK (shipping_fee >= 0),
+  free_shipping_over     BIGINT      CHECK (free_shipping_over >= 0),
+  seo_title              TEXT,
+  seo_description        TEXT,
+  google_verification    TEXT,
+  is_published           BOOLEAN     NOT NULL DEFAULT true,
+  is_suspended           BOOLEAN     NOT NULL DEFAULT false,
+  cod_enabled            BOOLEAN     NOT NULL DEFAULT true,
+  payment_link           TEXT,
+  razorpay_key_id        TEXT,
+  razorpay_key_secret    TEXT,
+  stripe_secret_key      TEXT,
+  custom_domain          TEXT        UNIQUE,
+  domain_verified        BOOLEAN     NOT NULL DEFAULT false,
+  order_seq              INTEGER     NOT NULL DEFAULT 1000,
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS layout        TEXT   NOT NULL DEFAULT 'grid';
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS category_nav  TEXT   NOT NULL DEFAULT 'top';
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS sections      TEXT[] NOT NULL DEFAULT ARRAY['banner','headline','products','about'];
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS email_style   TEXT   NOT NULL DEFAULT 'simple';
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS email_message TEXT;
+
+-- Extra pages a shop writes itself: policies, contact, story.
+CREATE TABLE IF NOT EXISTS store_pages (
+  id           UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  store_id     UUID        NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+  slug         TEXT        NOT NULL,
+  title        TEXT        NOT NULL,
+  body         TEXT        NOT NULL DEFAULT '',
+  show_in_menu BOOLEAN     NOT NULL DEFAULT true,
+  position     INTEGER     NOT NULL DEFAULT 0,
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (store_id, slug)
+);
+DROP TRIGGER IF EXISTS trg_store_pages_updated ON store_pages;
+CREATE TRIGGER trg_store_pages_updated BEFORE UPDATE ON store_pages FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- Pages built with blocks (draft until published) and product choices such as sizes.
+ALTER TABLE stores         ADD COLUMN IF NOT EXISTS home_blocks  JSONB;
+ALTER TABLE stores         ADD COLUMN IF NOT EXISTS home_draft   JSONB;
+ALTER TABLE store_pages    ADD COLUMN IF NOT EXISTS blocks       JSONB;
+ALTER TABLE store_pages    ADD COLUMN IF NOT EXISTS draft_blocks JSONB;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS login_email TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_login_email ON users(login_email);
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS motion TEXT NOT NULL DEFAULT 'gentle';
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS font       TEXT NOT NULL DEFAULT 'sans';
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS corners    TEXT NOT NULL DEFAULT 'soft';
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS custom_css TEXT;
+
+-- Templates the platform owner makes from a finished store.
+CREATE TABLE IF NOT EXISTS platform_templates (
+  id           UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  name         TEXT        NOT NULL,
+  group_name   TEXT        NOT NULL DEFAULT 'Featured',
+  theme        TEXT        NOT NULL,
+  accent_color TEXT,
+  layout       TEXT        NOT NULL,
+  category_nav TEXT        NOT NULL,
+  font         TEXT        NOT NULL DEFAULT 'sans',
+  corners      TEXT        NOT NULL DEFAULT 'soft',
+  data         JSONB       NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Sign in by emailed code. Only a keyed hash of the code is stored.
+CREATE TABLE IF NOT EXISTS login_codes (
+  email      TEXT        PRIMARY KEY,
+  code_hash  TEXT        NOT NULL,
+  attempts   INTEGER     NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ NOT NULL,
+  sent_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  sends      INTEGER     NOT NULL DEFAULT 1,
+  day_start  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- One code per minute and ten per day for each address; returns false beyond that.
+CREATE OR REPLACE FUNCTION save_login_code(p_email TEXT, p_hash TEXT) RETURNS BOOLEAN AS $$
+  WITH saved AS (
+    INSERT INTO login_codes (email, code_hash, expires_at) VALUES (p_email, p_hash, NOW() + INTERVAL '10 minutes')
+    ON CONFLICT (email) DO UPDATE SET code_hash = p_hash, attempts = 0, expires_at = NOW() + INTERVAL '10 minutes', sent_at = NOW(),
+      sends = CASE WHEN login_codes.day_start < NOW() - INTERVAL '1 day' THEN 1 ELSE login_codes.sends + 1 END,
+      day_start = CASE WHEN login_codes.day_start < NOW() - INTERVAL '1 day' THEN NOW() ELSE login_codes.day_start END
+      WHERE login_codes.sent_at < NOW() - INTERVAL '60 seconds'
+        AND (login_codes.sends < 10 OR login_codes.day_start < NOW() - INTERVAL '1 day')
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM saved);
+$$ LANGUAGE sql;
+
+-- Five guesses per code, counted atomically; a correct code works once.
+CREATE OR REPLACE FUNCTION use_login_code(p_email TEXT, p_hash TEXT) RETURNS BOOLEAN AS $$
+DECLARE
+  c login_codes;
+BEGIN
+  UPDATE login_codes SET attempts = attempts + 1 WHERE email = p_email AND expires_at > NOW() AND attempts < 5 RETURNING * INTO c;
+  IF c.email IS NULL OR c.code_hash <> p_hash THEN RETURN false; END IF;
+  UPDATE login_codes SET expires_at = NOW() WHERE email = p_email;
+  RETURN true;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TABLE IF NOT EXISTS store_products (
+  id               UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  store_id         UUID        NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+  slug             TEXT        NOT NULL,
+  name             TEXT        NOT NULL,
+  description      TEXT,
+  category         TEXT,
+  image_url        TEXT,
+  price            BIGINT      NOT NULL CHECK (price > 0),
+  compare_at_price BIGINT      CHECK (compare_at_price > 0),
+  stock            INTEGER     CHECK (stock >= 0),          -- NULL means not tracked
+  is_active        BOOLEAN     NOT NULL DEFAULT true,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (store_id, slug)
+);
+
+CREATE TABLE IF NOT EXISTS store_orders (
+  id               UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  store_id         UUID        NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+  number           INTEGER     NOT NULL,
+  public_token     UUID        NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+  customer_name    TEXT        NOT NULL,
+  customer_phone   TEXT        NOT NULL,
+  customer_email   TEXT,
+  address          TEXT        NOT NULL,
+  note             TEXT,
+  items            JSONB       NOT NULL,
+  subtotal         BIGINT      NOT NULL,
+  shipping         BIGINT      NOT NULL DEFAULT 0,
+  total            BIGINT      NOT NULL,
+  currency         TEXT        NOT NULL,
+  payment_method   TEXT        NOT NULL CHECK (payment_method IN ('cod','link','razorpay','stripe')),
+  payment_status   TEXT        NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid','paid','refunded')),
+  status           TEXT        NOT NULL DEFAULT 'new' CHECK (status IN ('new','confirmed','shipped','delivered','cancelled')),
+  provider_ref     TEXT,
+  payment_ref      TEXT,
+  paid_at          TIMESTAMPTZ,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (store_id, number)
+);
+
+ALTER TABLE store_products ADD COLUMN IF NOT EXISTS options TEXT[] NOT NULL DEFAULT '{}';
+
+CREATE INDEX IF NOT EXISTS idx_store_products_store ON store_products(store_id, is_active, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_store_orders_store   ON store_orders(store_id, created_at DESC);
+
+DROP TRIGGER IF EXISTS trg_stores_updated ON stores;
+CREATE TRIGGER trg_stores_updated BEFORE UPDATE ON stores FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+DROP TRIGGER IF EXISTS trg_store_products_updated ON store_products;
+CREATE TRIGGER trg_store_products_updated BEFORE UPDATE ON store_products FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+DROP TRIGGER IF EXISTS trg_store_orders_updated ON store_orders;
+CREATE TRIGGER trg_store_orders_updated BEFORE UPDATE ON store_orders FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- Places an order in one transaction: locks each product, checks stock, prices the cart
+-- from the database and numbers the order. p_items: [{"id": uuid, "qty": int}].
+CREATE OR REPLACE FUNCTION place_store_order(p_store UUID, p_items JSONB, p_customer JSONB, p_method TEXT)
+RETURNS store_orders AS $$
+DECLARE
+  s stores;
+  prod store_products;
+  line RECORD;
+  lines JSONB := '[]'::jsonb;
+  v_subtotal BIGINT := 0;
+  v_shipping BIGINT := 0;
+  result store_orders;
+BEGIN
+  SELECT * INTO s FROM stores WHERE id = p_store AND is_published AND NOT is_suspended FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'STORE_CLOSED'; END IF;
+  IF jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN RAISE EXCEPTION 'EMPTY_CART'; END IF;
+
+  FOR line IN
+    SELECT (e->>'id')::uuid AS id, COALESCE(e->>'option', '') AS choice, SUM((e->>'qty')::int)::int AS qty
+    FROM jsonb_array_elements(p_items) e GROUP BY 1, 2 ORDER BY 1, 2
+  LOOP
+    IF line.qty IS NULL OR line.qty < 1 OR line.qty > 99 THEN RAISE EXCEPTION 'BAD_QUANTITY'; END IF;
+    SELECT * INTO prod FROM store_products WHERE id = line.id AND store_id = p_store AND is_active FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'PRODUCT_UNAVAILABLE'; END IF;
+    IF cardinality(prod.options) > 0 AND NOT line.choice = ANY(prod.options) THEN RAISE EXCEPTION 'CHOICE_NEEDED'; END IF;
+    IF prod.stock IS NOT NULL THEN
+      IF prod.stock < line.qty THEN RAISE EXCEPTION 'OUT_OF_STOCK:%', prod.name; END IF;
+      UPDATE store_products SET stock = stock - line.qty WHERE id = prod.id;
+    END IF;
+    v_subtotal := v_subtotal + prod.price * line.qty;
+    lines := lines || jsonb_build_object('id', prod.id, 'name', prod.name || CASE WHEN cardinality(prod.options) > 0 THEN ' (' || line.choice || ')' ELSE '' END, 'price', prod.price, 'qty', line.qty, 'tracked', prod.stock IS NOT NULL);
+  END LOOP;
+
+  IF s.shipping_fee > 0 AND (s.free_shipping_over IS NULL OR v_subtotal < s.free_shipping_over) THEN
+    v_shipping := s.shipping_fee;
+  END IF;
+  UPDATE stores SET order_seq = order_seq + 1 WHERE id = p_store RETURNING order_seq INTO s.order_seq;
+
+  INSERT INTO store_orders (store_id, number, customer_name, customer_phone, customer_email, address, note,
+                            items, subtotal, shipping, total, currency, payment_method)
+  VALUES (p_store, s.order_seq, p_customer->>'name', p_customer->>'phone', NULLIF(p_customer->>'email', ''),
+          p_customer->>'address', NULLIF(p_customer->>'note', ''),
+          lines, v_subtotal, v_shipping, v_subtotal + v_shipping, s.currency, p_method)
+  RETURNING * INTO result;
+  RETURN result;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Cancels an order once and puts tracked stock back.
+CREATE OR REPLACE FUNCTION cancel_store_order(p_order UUID, p_store UUID)
+RETURNS BOOLEAN AS $$
+DECLARE
+  o store_orders;
+  line JSONB;
+BEGIN
+  SELECT * INTO o FROM store_orders WHERE id = p_order AND store_id = p_store FOR UPDATE;
+  IF NOT FOUND OR o.status = 'cancelled' THEN RETURN false; END IF;
+  FOR line IN SELECT * FROM jsonb_array_elements(o.items) LOOP
+    IF (line->>'tracked')::boolean THEN
+      UPDATE store_products SET stock = stock + (line->>'qty')::int WHERE id = (line->>'id')::uuid AND stock IS NOT NULL;
+    END IF;
+  END LOOP;
+  UPDATE store_orders SET status = 'cancelled' WHERE id = p_order;
+  RETURN true;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Revenue for the dashboard, counted in the database. Revenue means paid and not cancelled.
+CREATE OR REPLACE FUNCTION store_stats(p_store UUID, p_days INTEGER DEFAULT 30, p_tz TEXT DEFAULT 'Asia/Kolkata')
+RETURNS JSONB AS $$
+  WITH o AS (SELECT * FROM store_orders WHERE store_id = p_store),
+  paid AS (SELECT * FROM o WHERE payment_status = 'paid' AND status <> 'cancelled'),
+  days AS (
+    SELECT ((NOW() AT TIME ZONE p_tz)::date - g)::date AS day FROM generate_series(0, GREATEST(p_days, 1) - 1) g
+  ),
+  daily AS (
+    SELECT days.day, COALESCE(SUM(paid.total), 0)::bigint AS revenue, COUNT(paid.id)::int AS orders
+    FROM days LEFT JOIN paid ON (COALESCE(paid.paid_at, paid.created_at) AT TIME ZONE p_tz)::date = days.day
+    GROUP BY days.day
+  )
+  SELECT jsonb_build_object(
+    'revenue_total',  (SELECT COALESCE(SUM(total), 0) FROM paid),
+    'revenue_period', (SELECT COALESCE(SUM(revenue), 0) FROM daily),
+    'paid_orders',    (SELECT COUNT(*) FROM paid),
+    'orders_total',   (SELECT COUNT(*) FROM o WHERE status <> 'cancelled'),
+    'to_ship',        (SELECT COUNT(*) FROM o WHERE status IN ('new','confirmed')),
+    'unpaid_amount',  (SELECT COALESCE(SUM(total), 0) FROM o WHERE payment_status = 'unpaid' AND status <> 'cancelled'),
+    'daily',          (SELECT jsonb_agg(jsonb_build_object('day', day, 'revenue', revenue, 'orders', orders) ORDER BY day) FROM daily)
+  );
+$$ LANGUAGE sql STABLE;
+
+-- ---------------------------------------------------------------------------
 -- 10. ROW LEVEL SECURITY: server (service role) access only
 -- ---------------------------------------------------------------------------
+
+ALTER TABLE stores                   ENABLE ROW LEVEL SECURITY;
+ALTER TABLE store_products           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE store_orders             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE store_pages              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE login_codes              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE platform_templates       ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE users                    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE wa_connections           ENABLE ROW LEVEL SECURITY;
@@ -1114,10 +1393,28 @@ BEGIN
         'users', 'wa_connections', 'wa_automations', 'wa_templates', 'wa_contacts',
         'wa_consent_logs', 'dsr_requests', 'wa_messages', 'team_members', 'wa_conversations',
         'wa_broadcasts', 'wa_broadcast_recipients', 'wa_usage', 'wa_api_keys',
-        'product_waitlist', 'worker_job_runs', 'worker_locks', 'wa_webhook_events', 'wa_flows', 'wa_flow_sessions', 'wa_leads'
+        'product_waitlist', 'worker_job_runs', 'worker_locks', 'wa_webhook_events', 'wa_flows', 'wa_flow_sessions', 'wa_leads', 'stores', 'store_products', 'store_orders', 'store_pages', 'login_codes', 'platform_templates'
       )
   LOOP
     EXECUTE format('DROP POLICY IF EXISTS %I ON %I.%I', pol.policyname, pol.schemaname, pol.tablename);
+  END LOOP;
+END $$;
+
+-- Store and sign-in functions are for the server only. Row level security already blocks
+-- the public roles; this removes their right to call the functions at all.
+DO $$
+DECLARE
+  fn regprocedure;
+  r  TEXT;
+BEGIN
+  FOR fn IN SELECT p.oid::regprocedure FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+            WHERE n.nspname = 'public' AND p.proname IN ('place_store_order','cancel_store_order','store_stats','save_login_code','use_login_code')
+  LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', fn);
+    FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN EXECUTE format('REVOKE ALL ON FUNCTION %s FROM %I', fn, r); END IF;
+    END LOOP;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', fn); END IF;
   END LOOP;
 END $$;
 

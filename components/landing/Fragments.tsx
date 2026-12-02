@@ -67,7 +67,7 @@ export function FlowFragment() {
   const box = "absolute w-[150px] rounded-md bg-white px-3 py-2 text-[14px] leading-tight text-slate-800";
   const tag = (t: string, c: string) => <span className={`mb-0.5 block text-[12px] font-bold ${c}`}>{t}</span>;
   return (
-    <div data-ui className="relative mx-auto h-[420px] w-full max-w-[460px] bg-[#EFF4F1]" role="img" aria-label="A flow with a greeting, a name question, a buttons block and a saved lead">
+    <div data-ui className="relative mx-auto h-[420px] w-full max-w-[460px] bg-[#EFF4F1] max-[400px]:[zoom:0.78]" role="img" aria-label="A flow with a greeting, a name question, a buttons block and a saved lead">
       <svg className="absolute inset-0 h-full w-full" fill="none" stroke="#94a3b8" strokeWidth="2" aria-hidden>
         <path d="M80 56 V88" /><path d="M80 142 V176" /><path d="M80 238 V270" />
         <path d="M80 238 C80 262 250 250 250 286" />

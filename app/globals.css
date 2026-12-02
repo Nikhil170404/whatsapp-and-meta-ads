@@ -371,3 +371,46 @@ html { scroll-behavior: smooth; }
 .prose li { margin: 0.35rem 0; }
 .prose a { color: #0E7A5F; text-decoration: underline; text-underline-offset: 3px; }
 .prose strong { font-weight: 600; color: #0A1F16; }
+
+/* Shop pages carry their own header; the platform's navigation never appears on them. */
+body:has([data-storefront]) [data-platform-nav] { display: none; }
+
+/* Shop page motion. Chosen by the owner, and off for visitors who ask for less movement. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="gentle"] { --rise: 18px; }
+  [data-motion="lively"] { --rise: 48px; }
+  :is([data-motion="gentle"], [data-motion="lively"]) .site-block:first-child { animation: site-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @supports (animation-timeline: view()) {
+    :is([data-motion="gentle"], [data-motion="lively"]) .site-block:not(:first-child) { animation: site-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
+  }
+  [data-motion="lively"] .site-block:first-child img { animation: site-settle 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  [data-motion="lively"] #products li { transition: transform 0.2s ease; }
+  [data-motion="lively"] #products li:hover { transform: translateY(-4px); }
+  .site-strip > div { animation: site-strip 22s linear infinite; }
+  .site-strip:hover > div { animation-play-state: paused; }
+}
+@keyframes site-rise { from { opacity: 0; transform: translateY(var(--rise, 18px)); } to { opacity: 1; transform: none; } }
+@keyframes site-settle { from { transform: scale(1.06); } to { transform: none; } }
+@keyframes site-strip { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* Shop typefaces and corner styles, chosen by the owner. */
+[data-storefront][data-font="serif"] :is(h1, h2, h3, h4) { font-family: var(--font-shop-serif), Georgia, serif; letter-spacing: -0.01em; }
+[data-storefront][data-font="rounded"] { font-family: var(--font-shop-rounded), system-ui, sans-serif; }
+[data-storefront][data-font="rounded"] :is(h1, h2, h3, h4) { font-family: var(--font-shop-rounded), system-ui, sans-serif; letter-spacing: 0; }
+[data-storefront][data-corners="sharp"] :is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-full, .sm\:rounded-2xl) { border-radius: 2px; }
+[data-storefront][data-corners="round"] :is(.rounded-lg) { border-radius: 999px; }
+[data-storefront][data-corners="round"] :is(.rounded-xl) { border-radius: 20px; }
+[data-storefront][data-corners="round"] :is(.rounded-2xl, .sm\:rounded-2xl) { border-radius: 28px; }
+[data-storefront] { --shop-header: 64px; }
+
+/* The opening picture sits flush under the shop header. */
+[data-storefront] .site-block:first-child { padding-top: 0; }
+
+/* Home page demonstration of the four steps. */
+@media (prefers-reduced-motion: no-preference) {
+  .ez-in { animation: site-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .ez-type { display: inline-block; animation: ez-reveal 1.4s steps(18) 0.2s both; }
+  .ez-bar { animation: ez-bar 3.8s linear both; }
+}
+@keyframes ez-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes ez-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
