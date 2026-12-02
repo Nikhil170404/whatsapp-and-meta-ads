@@ -6,6 +6,7 @@ export const PRICING_PLANS = {
         duration: "Forever",
         description: "Test the waters risk-free",
         features: [
+            "Online store with 10 products",
             "1 WhatsApp number",
             "3 automatic replies",
             "1 conversation flow",
@@ -41,6 +42,7 @@ export const PRICING_PLANS = {
         duration: "Monthly",
         description: "Perfect for growing businesses",
         features: [
+            "Online store with 200 products and your own domain",
             "1 WhatsApp number",
             "10 automatic replies",
             "10 conversation flows",
@@ -78,6 +80,7 @@ export const PRICING_PLANS = {
         description: "Scale your business operations",
         features: [
             "Everything in Growth",
+            "Unlimited products, no ReplyKaro credit on your store",
             "Unlimited automatic replies",
             "Unlimited conversation flows",
             "Unlimited contacts",

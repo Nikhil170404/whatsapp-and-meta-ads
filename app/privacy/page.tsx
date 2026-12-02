@@ -16,7 +16,7 @@ export default function PrivacyPolicyPage() {
         <div className="container mx-auto px-4 max-w-4xl">
           <div className="bg-white rounded-[2rem] p-8 md:p-12 shadow-sm border border-slate-100">
             <h1 className="text-4xl font-black text-slate-900 mb-4 tracking-tight">Privacy Policy</h1>
-            <p className="text-slate-500 font-medium mb-12">Last Updated: October 2026</p>
+            <p className="text-slate-500 font-medium mb-12">Last Updated: December 2026</p>
 
             <div className="prose prose-slate max-w-none prose-headings:font-bold prose-a:text-[#25D366]">
               <h2>1. Introduction</h2>
@@ -74,7 +74,17 @@ export default function PrivacyPolicyPage() {
                 <li><strong>Grievances:</strong> Raise a grievance on the <Link href="/data-request">Data Rights page</Link> or email our Data Protection Officer below. If unresolved, you may complain to the Data Protection Board of India.</li>
               </ul>
 
-              <h2>7. Contact Us</h2>
+              <h2>7. Online Stores</h2>
+              <ul>
+                <li><strong>Sign-in by email:</strong> We store your email address and send a one-time code. Only a keyed hash of the code is kept, for up to 10 minutes of use.</li>
+                <li><strong>Store content:</strong> The names, pictures, prices and pages a business adds are published on its store.</li>
+                <li><strong>Shoppers:</strong> When you order from a store, we process your name, mobile number, email, delivery address and order for that business, which decides how they are used. Contact the business, or use our <Link href="/data-request">Data Rights page</Link>.</li>
+                <li><strong>Payments:</strong> Card and bank details are entered with the payment company the store chose (such as Razorpay or Stripe) and are not seen or stored by us. A store&apos;s payment keys are stored encrypted.</li>
+                <li><strong>Email:</strong> Order emails are sent through our email provider, Resend.</li>
+                <li><strong>Cart:</strong> The contents of your cart are kept in your own browser.</li>
+              </ul>
+
+              <h2>8. Contact Us</h2>
               <p>
                 If you have any questions or concerns regarding this Privacy Policy, or if you need to contact our Data Protection Officer, please reach out to us at:
               </p>

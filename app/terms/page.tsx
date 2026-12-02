@@ -16,7 +16,7 @@ export default function TermsOfServicePage() {
         <div className="container mx-auto px-4 max-w-4xl">
           <div className="bg-white rounded-[2rem] p-8 md:p-12 shadow-sm border border-slate-100">
             <h1 className="text-4xl font-black text-slate-900 mb-4 tracking-tight">Terms of Service</h1>
-            <p className="text-slate-500 font-medium mb-12">Last Updated: May 2026</p>
+            <p className="text-slate-500 font-medium mb-12">Last Updated: December 2026</p>
 
             <div className="prose prose-slate max-w-none prose-headings:font-bold prose-a:text-[#25D366]">
               <h2>1. Agreement to Terms</h2>
@@ -26,7 +26,7 @@ export default function TermsOfServicePage() {
 
               <h2>2. Description of Service</h2>
               <p>
-                ReplyKaro provides WhatsApp Business automation tools. We facilitate the connection between your business and Meta's official WhatsApp Cloud API to allow for automated messaging workflows.
+                ReplyKaro provides online stores, order management and WhatsApp Business automation tools. We facilitate the connection between your business and Meta's official WhatsApp Cloud API to allow for automated messaging workflows.
               </p>
 
               <h2>3. Meta Platforms Compliance</h2>
@@ -62,7 +62,18 @@ export default function TermsOfServicePage() {
                 We reserve the right, at our sole discretion, to modify or replace these Terms at any time. We will notify users of any material changes via email or dashboard notifications.
               </p>
 
-              <h2>7. Contact Us</h2>
+              <h2>7. Online Stores</h2>
+              <ul>
+                <li>You are the seller. You are responsible for your products, prices, taxes, delivery, refunds, customer support and the law that applies to your business.</li>
+                <li>Buyers pay you directly through your own payment accounts or in cash. ReplyKaro does not hold your money and takes no commission.</li>
+                <li>You may not sell illegal, counterfeit or prohibited goods, or goods your payment company forbids.</li>
+                <li>You must have the right to use every picture and text you upload.</li>
+                <li>We may pause a store that breaks these terms, harms buyers or is reported for fraud.</li>
+                <li>Plan limits, including the number of products and use of your own domain, are shown on the <Link href="/pricing">pricing page</Link>.</li>
+                <li>We do not promise any search ranking, traffic or level of sales.</li>
+              </ul>
+
+              <h2>8. Contact Us</h2>
               <p>
                 If you have any questions about these Terms, please contact us at <a href="mailto:aipgl200ok@gmail.com">aipgl200ok@gmail.com</a>.
               </p>

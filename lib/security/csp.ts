@@ -32,7 +32,7 @@ export function buildStrictCsp(nonce: string): string {
     "media-src 'self' https://*.supabase.co",
     "font-src 'self' data:",
     "connect-src 'self' https://*.supabase.co https://api.razorpay.com https://ipapi.co https://ipwho.is https://lumberjack.razorpay.com https://www.googletagmanager.com https://www.google-analytics.com https://graph.facebook.com https://www.facebook.com",
-    "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.facebook.com https://web.facebook.com",
+    "frame-src 'self' https://www.youtube-nocookie.com https://api.razorpay.com https://checkout.razorpay.com https://www.facebook.com https://web.facebook.com",
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'self'",

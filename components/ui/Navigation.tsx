@@ -3,17 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, MessageSquare, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LogoMark } from "@/components/Logo";
 
 const LINKS = [
-  { label: "How it works", href: "/#how-it-works" },
-  { label: "Features", href: "/#features" },
-  { label: "Pricing", href: "/#pricing" },
+  { label: "How it works", href: "/how-it-works" },
+  { label: "Templates", href: "/templates" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Guides", href: "/blog" },
   { label: "FAQ", href: "/#faq" },
 ];
 
-const HIDDEN_PREFIXES = ["/wa", "/dashboard", "/admin"];
+const HIDDEN_PREFIXES = ["/wa", "/dashboard", "/admin", "/s/"];
 const HIDDEN_EXACT = ["/signin"];
 
 export function Navigation() {
@@ -50,6 +52,7 @@ export function Navigation() {
 
   return (
     <header
+      data-platform-nav
       className={cn(
         "fixed inset-x-0 top-0 z-[100] transition-colors duration-300",
         scrolled ? "bg-lp-ground" : "bg-lp-ground"
@@ -57,9 +60,7 @@ export function Navigation() {
     >
       <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8">
         <Link href="/" className="flex items-center gap-2.5" aria-label="ReplyKaro home">
-          <span className="flex h-8 w-8 items-center justify-center bg-lp-accent">
-            <MessageSquare className="h-4 w-4 fill-lp-ink text-lp-ink" aria-hidden />
-          </span>
+          <LogoMark className="h-8 w-8" />
           <span className="text-lg font-semibold tracking-tight text-lp-ink">ReplyKaro</span>
         </Link>
 

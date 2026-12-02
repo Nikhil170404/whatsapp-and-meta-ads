@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
+import { customDomainPath, isPlatformHost } from "@/lib/store/hosts";
 import { buildStrictCsp, cspHeaderName, cspMode, needsStrictCsp, newNonce } from "@/lib/security/csp";
 
 // CRITICAL: Session secret must be set in environment
@@ -39,6 +40,17 @@ async function getSessionFromRequest(request: NextRequest) {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // --- Online stores: public, and served on each shop's own domain ---
+  const host = request.headers.get("host") ?? "";
+  if (!isPlatformHost(host)) {
+    const target = customDomainPath(host, pathname);
+    if (!target) return NextResponse.next();
+    const url = request.nextUrl.clone();
+    url.pathname = target;
+    return NextResponse.rewrite(url);
+  }
+  if (pathname.startsWith("/s/") || pathname.startsWith("/api/shop/")) return NextResponse.next();
 
   // --- 410 Legacy Handler (SEO Cleanup) ---
   const legacyPatterns = ["wishes", "carnival", "hogmanay", "greetings", "quotes"];

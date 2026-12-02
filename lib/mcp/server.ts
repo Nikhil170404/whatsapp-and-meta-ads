@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import * as ops from "@/lib/api/ops";
 import { sendApiMessage } from "@/lib/api/send";
+import { registerSiteTools } from "./site-tools";
 
 /**
  * MCP server exposing the same operations as the dashboard and REST API, so an
@@ -16,6 +17,7 @@ import { sendApiMessage } from "@/lib/api/send";
  */
 export function createMcpServer(db: any, userId: string) {
   const server = new McpServer({ name: "replykaro-whatsapp", version: "1.0.0" });
+  registerSiteTools(server, db, userId);
 
   const text = (value: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] });
   const run = async <T,>(p: Promise<ops.OpResult<T>>) => {

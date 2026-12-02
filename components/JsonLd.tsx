@@ -22,7 +22,7 @@ export function JsonLd() {
       "width": 512,
       "height": 512
     },
-    "description": "ReplyKaro is a WhatsApp Business automation platform for businesses worldwide.",
+    "description": "ReplyKaro helps businesses open an online store, manage orders and reply to customers on WhatsApp.",
     "foundingDate": "2025",
     "foundingLocation": "Mumbai, Maharashtra, India",
     "areaServed": "Worldwide",
@@ -71,7 +71,7 @@ export function JsonLd() {
       ]
     },
     "brand": { "@id": "https://www.replykaro.in/#organization" },
-    "description": "ReplyKaro automates WhatsApp Business: keyword auto-replies, template broadcasts, a shared inbox and consent tracking on the official WhatsApp Cloud API. Free plan available."
+    "description": "Online store builder with templates, cart, checkout and order management, plus WhatsApp automation on the official Cloud API. Free plan available."
   };
 
   const faqSchema = {
