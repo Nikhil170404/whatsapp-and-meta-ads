@@ -381,7 +381,7 @@ body:has([data-storefront]) [data-platform-nav] { display: none; }
   [data-motion="lively"] { --rise: 48px; }
   :is([data-motion="gentle"], [data-motion="lively"]) .site-block:first-child { animation: site-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   @supports (animation-timeline: view()) {
-    :is([data-motion="gentle"], [data-motion="lively"]) .site-block:not(:first-child) { animation: site-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
+    :is([data-motion="gentle"], [data-motion="lively"]) .site-block:not(:first-child) { animation: site-rise linear both; animation-timeline: view(); animation-range: entry 0px entry 90px; }
   }
   [data-motion="lively"] .site-block:first-child img { animation: site-settle 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   [data-motion="lively"] #products li { transition: transform 0.2s ease; }
@@ -414,3 +414,6 @@ body:has([data-storefront]) [data-platform-nav] { display: none; }
 }
 @keyframes ez-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes ez-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+[data-storefront][data-font="classic"] :is(h1, h2, h3, h4) { font-family: var(--font-shop-classic), Georgia, serif; }
+[data-storefront][data-font="modern"], [data-storefront][data-font="modern"] :is(h1, h2, h3, h4) { font-family: var(--font-shop-modern), system-ui, sans-serif; }
+[data-storefront][data-font="condensed"] :is(h1, h2, h3) { font-family: var(--font-shop-condensed), Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.01em; }

@@ -16,8 +16,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!order) return fail("Order not found.", 404);
 
     if (action === "cancelled") {
-      const { error } = await db.rpc("cancel_store_order", { p_order: id, p_store: store.id });
+      const { data: changed, error } = await db.rpc("cancel_store_order", { p_order: id, p_store: store.id });
       if (error) return fail(error.message, 500);
+      if (changed) await sendOrderEmails(store, { ...order, status: action }, "cancelled");
     } else if (action === "paid") {
       // Online payments are confirmed by the provider, never by a button.
       if (order.payment_method === "razorpay" || order.payment_method === "stripe") return fail("Online payments are marked paid automatically.");
@@ -30,7 +31,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (order.status === "cancelled") return fail("This order is cancelled.");
       const { error } = await db.from("store_orders").update({ status: action }).eq("id", id);
       if (error) return fail(error.message, 500);
-      if (action === "shipped" && order.status !== "shipped") await sendOrderEmails(store, { ...order, status: action }, "shipped");
+      if ((action === "shipped" || action === "delivered") && order.status !== action) await sendOrderEmails(store, { ...order, status: action }, action);
     }
     return NextResponse.json({ success: true });
   });

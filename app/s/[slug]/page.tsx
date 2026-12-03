@@ -3,7 +3,7 @@ import { SitePage } from "@/components/site/SitePage";
 import { siteValues } from "@/lib/site/fill";
 import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/shop/cart";
-import { getPublicStore, listProducts, shopBase } from "@/lib/store/data";
+import { getPublicStore, listShopProducts, shopBase } from "@/lib/store/data";
 import { formatMoney } from "@/lib/store/money";
 import { safeJson, storeJsonLd } from "@/lib/store/seo";
 import type { Product } from "@/lib/store/types";
@@ -12,7 +12,7 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
   const { slug } = await params;
   const store = await getPublicStore(slug);
   if (!store) notFound();
-  const all = await listProducts(store.id);
+  const all = await listShopProducts(store.id);
   const categories = [...new Set(all.map((p) => p.category).filter((c): c is string => !!c))].sort();
   const { category } = await searchParams;
   const products = category ? all.filter((p) => p.category === category) : all;

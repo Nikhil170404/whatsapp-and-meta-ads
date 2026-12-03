@@ -2,6 +2,7 @@
 import { getOwnStore } from "@/lib/store/data";
 import type { Store, StorePage } from "@/lib/store/types";
 import { parseSite, readyVersion, type SiteData } from "./blocks";
+import { isThemeId } from "@/lib/store/themes";
 import { findTemplate } from "./templates";
 
 export type Result<T = unknown> = { ok: true; data: T } | { ok: false; error: string; status: number };
@@ -42,10 +43,10 @@ export async function publishDraft(db: any, store: Store, page: string): Promise
 }
 
 /** Sets the template's colours and layout, and puts its blocks in the home page draft. */
-export async function applyTemplate(db: any, store: Pick<Store, "id">, id: string, publishReady = false): Promise<Result<true>> {
+export async function applyTemplate(db: any, store: Pick<Store, "id">, id: string, publishReady = false, colour?: string): Promise<Result<true>> {
   const t = findTemplate(id) ?? (await findPlatformTemplate(db, id));
   if (!t) return bad("Template not found.", 404);
-  const { error } = await db.from("stores").update({ theme: t.theme, accent_color: t.accent ?? null, font: t.font, corners: t.corners, layout: t.layout, category_nav: t.category_nav, home_draft: t.data, ...(publishReady ? { home_blocks: readyVersion(t.data) } : {}) }).eq("id", store.id);
+  const { error } = await db.from("stores").update({ theme: colour && isThemeId(colour) ? colour : t.theme, accent_color: null, bg_color: null, ink_color: null, header_style: t.header, font: t.font, corners: t.corners, layout: t.layout, category_nav: t.category_nav, home_draft: t.data, ...(publishReady ? { home_blocks: readyVersion(t.data) } : {}) }).eq("id", store.id);
   return error ? bad("The template could not be applied.", 500) : { ok: true, data: true };
 }
 
@@ -58,7 +59,7 @@ export async function findPlatformTemplate(db: any, id: string) {
   if (!isId(id)) return null;
   const { data: r } = await db.from("platform_templates").select("*").eq("id", id).maybeSingle();
   const parsed = r ? parseSite(r.data) : null;
-  return r && parsed?.ok ? { id: r.id as string, name: r.name as string, group: r.group_name as string, theme: r.theme as string, accent: (r.accent_color ?? undefined) as string | undefined, layout: r.layout as string, category_nav: r.category_nav as string, font: r.font as string, corners: r.corners as string, sample: [], data: parsed.data } : null;
+  return r && parsed?.ok ? { id: r.id as string, name: r.name as string, group: r.group_name as string, theme: r.theme as string, header: (r.header_style ?? "left") as string, layout: r.layout as string, category_nav: r.category_nav as string, font: r.font as string, corners: r.corners as string, sample: [], data: parsed.data } : null;
 }
 
 export async function listPlatformTemplates(db: any): Promise<{ id: string; name: string; group_name: string }[]> {

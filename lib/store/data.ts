@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { getSupabaseAdmin } from "@/lib/supabase/client";
+import { applyOffers, type Offer } from "./offers";
 import type { Product, Store, StorePage } from "./types";
 
 export const storeDb = () => getSupabaseAdmin() as any;
@@ -41,4 +42,16 @@ export async function listPages(storeId: string): Promise<StorePage[]> {
   const { data, error } = await storeDb().from("store_pages").select("*").eq("store_id", storeId).order("position").order("title").limit(50);
   if (error) throw new Error(error.message);
   return data ?? [];
+}
+
+export const listOffers = cache(async (storeId: string): Promise<Offer[]> => {
+  const { data, error } = await storeDb().from("store_offers").select("*").eq("store_id", storeId).order("created_at", { ascending: false }).limit(100);
+  if (error) throw new Error(error.message);
+  return data ?? [];
+});
+
+/** Products as a shopper sees them, with running sales taken off. */
+export async function listShopProducts(storeId: string): Promise<Product[]> {
+  const [products, offers] = await Promise.all([listProducts(storeId), listOffers(storeId)]);
+  return applyOffers(products, offers);
 }

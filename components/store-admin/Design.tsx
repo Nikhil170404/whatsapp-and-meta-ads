@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { LANGUAGES } from "@/lib/store/i18n";
 import { fromMinor } from "@/lib/store/money";
-import { CORNERS, FONTS, LAYOUTS, SECTIONS, TEMPLATES, THEMES, themeFor } from "@/lib/store/themes";
+import { CORNERS, FONTS, HEADERS, LAYOUTS, SECTIONS, THEMES, contrast, themeFor } from "@/lib/store/themes";
 import type { OwnerStore } from "@/lib/store/types";
 import { ImageDrop } from "./ImageDrop";
 import { LogoMaker } from "./LogoMaker";
@@ -13,6 +15,11 @@ export function Design({ store }: { store: OwnerStore }) {
   const { busy, save } = useSave();
   const [theme, setTheme] = useState(store.theme);
   const [accent, setAccent] = useState(store.accent_color ?? "");
+  const [bg, setBg] = useState(store.bg_color ?? "");
+  const [ink, setInk] = useState(store.ink_color ?? "");
+  const [header, setHeader] = useState(store.header_style);
+  const [menu, setMenu] = useState((store.menu ?? []).map((m, i) => ({ ...m, key: `m${i}` })));
+  const setItem = (key: string, k: "label" | "link", v: string) => setMenu(menu.map((m) => (m.key === key ? { ...m, [k]: v } : m)));
   const [layout, setLayout] = useState(store.layout);
   const [nav, setNav] = useState(store.category_nav);
   const [motion, setMotion] = useState(store.motion);
@@ -22,39 +29,30 @@ export function Design({ store }: { store: OwnerStore }) {
   const [logo, setLogo] = useState(store.logo_url ?? "");
   const [banner, setBanner] = useState(store.banner_url ?? "");
   const hidden = Object.keys(SECTIONS).filter((s) => !sections.includes(s));
-  const colour = themeFor(theme, accent).accent;
+  const picked = themeFor(theme, accent, bg, ink);
+  const colour = picked.accent;
 
   return (
-    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); const v = formValues(e.currentTarget); save("/api/store", "PATCH", { ...v, theme, layout, category_nav: nav, motion, font, corners, sections, accent_color: accent, is_published: v.is_published === "on" }); }}>
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); const v = formValues(e.currentTarget); save("/api/store", "PATCH", { ...v, theme, layout, category_nav: nav, motion, font, corners, sections, accent_color: accent, bg_color: bg, ink_color: ink, header_style: header, menu: menu.map(({ label, link }) => ({ label, link })), is_published: v.is_published === "on" }); }}>
       {store.home_blocks && <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">Your home page is made in the page builder, so the home page order and product layout below do not change it. Colours still apply.</p>}
-      <section className={`${card} space-y-4`}>
-        <h2 className="text-lg font-bold">Quick looks</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          {TEMPLATES.map((t) => {
-            const c = themeFor(t.theme);
-            const on = theme === t.theme && layout === t.layout && nav === t.category_nav;
-            return (
-              <button type="button" key={t.id} aria-pressed={on} onClick={() => { setTheme(t.theme); setLayout(t.layout); setNav(t.category_nav); setSections(t.sections); setAccent(""); }} className={`rounded-xl border-2 p-3 text-left ${on ? "border-slate-900" : "border-slate-200"}`}>
-                <span aria-hidden className="flex h-20 gap-1.5 rounded-lg p-2" style={{ background: c.bg }}>
-                  {t.category_nav === "side" && <span className="w-3 rounded" style={{ background: c.card }} />}
-                  <span className={`grid flex-1 gap-1.5 ${t.layout === "grid" ? "grid-cols-3" : t.layout === "showcase" ? "grid-cols-2" : "grid-cols-1"}`}>
-                    {Array.from({ length: t.layout === "menu" ? 3 : t.layout === "grid" ? 6 : 2 }, (_, i) => <span key={i} className="flex items-end rounded p-1" style={{ background: c.card }}><span className="h-1.5 w-full rounded" style={{ background: c.accent }} /></span>)}
-                  </span>
-                </span>
-                <span className="mt-2 block text-sm font-bold">{t.name}</span><span className="block text-xs text-slate-500">{t.use}</span>
-              </button>
-            );
-          })}
-        </div>
+      <section className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+        <p className="text-sm font-semibold">Want a completely different layout? Choose another template.</p>
+        <Link href="/wa/store/templates" className={`${ghost} inline-flex items-center`}>See templates</Link>
       </section>
       <section className={`${card} grid gap-4 md:grid-cols-2`}>
         <h2 className="text-lg font-bold md:col-span-2">Colour and layout</h2>
-        <div role="radiogroup" aria-label="Theme" className="flex flex-wrap gap-2 md:col-span-2">
-          {THEMES.map((t) => <button type="button" role="radio" aria-checked={theme === t.id} key={t.id} onClick={() => setTheme(t.id)} style={{ background: t.bg, color: t.ink }} className={`min-h-12 rounded-xl border-2 px-4 text-sm font-bold ${theme === t.id ? "border-slate-900" : "border-slate-200"}`}><span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full" style={{ background: t.accent }} />{t.name}</button>)}
+        <div role="radiogroup" aria-label="Colour set" className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6 md:col-span-2">
+          {THEMES.map((t) => <button type="button" role="radio" aria-checked={theme === t.id} key={t.id} onClick={() => { setTheme(t.id); setAccent(""); setBg(""); setInk(""); }} style={{ background: t.bg, color: t.ink }} className={`min-h-16 rounded-xl border-2 p-2 text-left text-xs font-bold ${theme === t.id && !bg && !ink ? "border-slate-900" : "border-slate-200"}`}><span aria-hidden className="mb-1 block h-3 w-full rounded-full" style={{ background: t.accent }} />{t.name}</button>)}
         </div>
-        <div className="text-sm font-semibold">Button colour
-          <div className="mt-1 flex items-center gap-3"><input type="color" aria-label="Button colour" className="h-11 w-16" value={colour} onChange={(e) => setAccent(e.target.value)} />{accent && <button type="button" className={ghost} onClick={() => setAccent("")}>Use theme colour</button>}</div>
-        </div>
+        <fieldset className="md:col-span-2"><legend className="text-sm font-semibold">Or your own colours</legend>
+          <div className="mt-2 flex flex-wrap items-end gap-4">
+            {([["Background", picked.bg, setBg], ["Words", picked.ink, setInk], ["Buttons", picked.accent, setAccent]] as const).map(([label, value, set]) => <label key={label} className="text-xs font-semibold">{label}<input type="color" className="mt-1 block h-11 w-16" value={value} onChange={(e) => set(e.target.value)} /></label>)}
+            {(accent || bg || ink) && <button type="button" className={ghost} onClick={() => { setAccent(""); setBg(""); setInk(""); }}>Back to the colour set</button>}
+          </div>
+          <p className="mt-3 inline-block rounded-lg px-4 py-3 text-sm" style={{ background: picked.bg, color: picked.ink }}>How your words look <span className="ml-2 rounded-lg px-3 py-1 font-bold" style={{ background: picked.accent, color: picked.onAccent }}>Button</span></p>
+          {contrast(picked.bg, picked.ink) < 4.5 && <p role="alert" className="mt-2 text-sm font-semibold text-rose-700">These words will be hard to read on this background. Pick a darker or lighter colour.</p>}
+        </fieldset>
+        <label className="text-sm font-semibold">Top bar<select className={input} value={header} onChange={(e) => setHeader(e.target.value)}>{HEADERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="text-sm font-semibold">Product layout<select className={input} value={layout} onChange={(e) => setLayout(e.target.value)}>{LAYOUTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="text-sm font-semibold">Categories<select className={input} value={nav} onChange={(e) => setNav(e.target.value)}><option value="top">Across the top</option><option value="side">In a sidebar</option></select></label>
         <label className="text-sm font-semibold">Lettering<select className={input} value={font} onChange={(e) => setFont(e.target.value)}>{FONTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
@@ -64,6 +62,12 @@ export function Design({ store }: { store: OwnerStore }) {
           <div className="mt-2 max-w-lg"><SortList items={sections} id={(s) => s} onChange={setSections} render={(s) => <span className="flex items-center justify-between gap-2">{SECTIONS[s]}{s !== "products" && <button type="button" className="text-xs font-medium text-slate-500 underline" onClick={() => setSections(sections.filter((x) => x !== s))}>Hide</button>}</span>} /></div>
           {hidden.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{hidden.map((s) => <button type="button" key={s} className={ghost} onClick={() => setSections([...sections, s])}>Show {SECTIONS[s].toLowerCase()}</button>)}</div>}
         </div>
+      </section>
+      <section className={`${card} space-y-3`}>
+        <h2 className="text-lg font-bold">Menu bar</h2>
+        <p className="text-sm text-slate-500">Up to 8 items, drag to reorder. Pages marked for the menu appear after these.</p>
+        <SortList items={menu} id={(m) => m.key} onChange={setMenu} render={(m) => <span className="flex flex-wrap gap-2"><input aria-label="Menu words" placeholder="Words" value={m.label} maxLength={30} onChange={(e) => setItem(m.key, "label", e.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" /><input aria-label="Menu link" placeholder="/, #products, #contact or https://…" value={m.link} onChange={(e) => setItem(m.key, "link", e.target.value)} className="min-w-0 flex-[2] rounded-lg border border-slate-300 px-2 py-1.5 text-sm" /><button type="button" aria-label="Remove menu item" className={ghost} onClick={() => setMenu(menu.filter((x) => x.key !== m.key))}>×</button></span>} />
+        {menu.length < 8 && <div className="flex flex-wrap gap-2">{[["Home", "/"], ["Shop", "#products"], ["Contact", "#contact"], ["", ""]].map(([label, link]) => <button type="button" key={label || "own"} className={ghost} onClick={() => setMenu([...menu, { label, link, key: `m${Date.now()}` }])}>Add {label || "your own"}</button>)}</div>}
       </section>
       <section className={`${card} grid gap-4 md:grid-cols-2`}>
         <h2 className="text-lg font-bold md:col-span-2">Pictures and logo</h2>
@@ -75,6 +79,7 @@ export function Design({ store }: { store: OwnerStore }) {
         <h2 className="text-lg font-bold md:col-span-2">Business</h2>
         <Field label="Business name" name="name" defaultValue={store.name} required />
         <Field label="Headline" name="tagline" defaultValue={store.tagline ?? ""} maxLength={120} />
+        <label className="text-sm font-semibold">Shop language<select name="language" className={input} defaultValue={store.language}>{Object.entries(LANGUAGES).map(([id, l]) => <option key={id} value={id}>{l.name}</option>)}</select><span className="mt-1 block text-xs font-normal text-slate-500">Buttons, cart and checkout. Write your own text in any language. Shoppers can switch.</span></label>
         <Field label="City" name="city" defaultValue={store.city ?? ""} />
         <Field label="WhatsApp number" name="whatsapp_number" defaultValue={store.whatsapp_number ?? ""} />
         <Field label="Email for order alerts" name="contact_email" type="email" defaultValue={store.contact_email ?? ""} />

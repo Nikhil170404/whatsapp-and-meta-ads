@@ -32,7 +32,7 @@ describe("MCP server", () => {
       "add_contact", "create_automation", "create_broadcast", "create_template", "delete_automation",
       "get_account_status", "list_automations", "list_broadcasts", "list_contacts", "list_messages",
       "list_templates", "preview_broadcast", "send_broadcast", "send_message", "set_contact_opt_in", "update_automation",
-      "add_product", "apply_template", "create_page", "get_page_content", "get_site", "get_site_guide", "publish_page", "save_page_draft", "update_store_settings",
+      "add_product", "apply_template", "create_page", "get_page_content", "get_site", "get_site_guide", "publish_page", "save_page_draft", "update_store_settings", "list_offers", "create_offer",
     ].sort());
   });
 
@@ -100,6 +100,6 @@ describe("MCP HTTP endpoint", () => {
       method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
     }));
     const tools = (await list.json()).result.tools;
-    expect(tools.length).toBe(25);
+    expect(tools.length).toBe(27);
   });
 });

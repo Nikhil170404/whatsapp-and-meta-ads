@@ -10,6 +10,9 @@ import { firstProblem, orderSchema } from "@/lib/store/validate";
 const PROBLEMS: Record<string, string> = {
   STORE_CLOSED: "This shop is not taking orders right now.",
   EMPTY_CART: "Your cart is empty.",
+  BAD_CODE: "That discount code is not valid now.",
+  CODE_MINIMUM: "Your order is below the smallest amount for this code.",
+  CODE_NOT_FOR_THESE: "That code does not apply to these products.",
   CHOICE_NEEDED: "Choose a size or option for every item that has one.",
   BAD_QUANTITY: "You can order up to 99 of one item.",
   PRODUCT_UNAVAILABLE: "Something in your cart is no longer available. Remove it and try again.",
