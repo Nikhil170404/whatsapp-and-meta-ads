@@ -12,7 +12,7 @@ export function Pages({ pages, shop }: { pages: StorePage[]; shop: string }) {
   const [order, setOrder] = useState(pages);
   const [editing, setEditing] = useState<Partial<StorePage> | null>(null);
   useEffect(() => setOrder(pages), [pages]);
-  const starters = PAGE_STARTERS(shop).filter((s) => !pages.some((p) => p.title === s.title));
+  const starters = PAGE_STARTERS("{business}").filter((s) => !pages.some((p) => p.title === s.title));
 
   async function reorder(next: StorePage[]) {
     setOrder(next);

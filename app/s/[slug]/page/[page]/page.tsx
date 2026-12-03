@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { SitePage } from "@/components/site/SitePage";
-import { siteValues } from "@/lib/site/fill";
-import { getPublicStore, listPages, listProducts, shopBase } from "@/lib/store/data";
+import { fillText, siteValues } from "@/lib/site/fill";
+import { getPublicStore, listPages, listShopProducts, shopBase } from "@/lib/store/data";
 import { storeUrl } from "@/lib/store/seo";
 
 type Props = { params: Promise<{ slug: string; page: string }> };
@@ -26,7 +26,7 @@ export default async function ShopTextPage(props: Props) {
   if (!f) notFound();
   if (f.page.blocks) {
     const { slug } = await props.params;
-    return <SitePage values={siteValues(f.store)} data={f.page.blocks} meta={{ products: await listProducts(f.store.id), currency: f.store.currency, base: shopBase(slug) }} />;
+    return <SitePage values={siteValues(f.store)} data={f.page.blocks} meta={{ products: await listShopProducts(f.store.id), currency: f.store.currency, base: shopBase(slug) }} />;
   }
-  return <article className="max-w-2xl py-4"><h1 className="text-3xl font-semibold tracking-tight">{f.page.title}</h1><div className="mt-5 whitespace-pre-line leading-relaxed text-[var(--shop-soft)]">{f.page.body}</div></article>;
+  return <article className="max-w-2xl py-4"><h1 className="text-3xl font-semibold tracking-tight">{fillText(f.page.title, siteValues(f.store))}</h1><div className="mt-5 whitespace-pre-line leading-relaxed text-[var(--shop-soft)]">{fillText(f.page.body, siteValues(f.store))}</div></article>;
 }

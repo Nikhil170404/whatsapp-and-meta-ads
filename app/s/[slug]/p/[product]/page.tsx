@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { AddToCart } from "@/components/shop/cart";
-import { getPublicStore, shopBase, storeDb } from "@/lib/store/data";
+import { getPublicStore, listOffers, shopBase, storeDb } from "@/lib/store/data";
+import { applyOffers } from "@/lib/store/offers";
 import { formatMoney } from "@/lib/store/money";
 import { productJsonLd, productUrl, safeJson } from "@/lib/store/seo";
 import type { Product } from "@/lib/store/types";
@@ -14,7 +15,7 @@ async function load({ params }: Props) {
   const store = await getPublicStore(slug);
   if (!store) return null;
   const { data } = await storeDb().from("store_products").select("*").eq("store_id", store.id).eq("slug", product).eq("is_active", true).maybeSingle();
-  return data ? { slug, store, product: data as Product } : null;
+  return data ? { slug, store, product: applyOffers([data as Product], await listOffers(store.id))[0] } : null;
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

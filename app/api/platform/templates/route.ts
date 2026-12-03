@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const s = await getOwnStore(admin.id);
   const parsed = s ? parseSite(s.home_draft ?? s.home_blocks) : null;
   if (!s || !parsed?.ok) return fail("Build your own store's home page in the page builder first.");
-  const { error } = await storeDb().from("platform_templates").insert({ name: body.data.name, group_name: body.data.group, theme: s.theme, accent_color: s.accent_color, layout: s.layout, category_nav: s.category_nav, font: s.font, corners: s.corners, data: parsed.data });
+  const { error } = await storeDb().from("platform_templates").insert({ name: body.data.name, group_name: body.data.group, theme: s.theme, accent_color: s.accent_color, header_style: s.header_style, layout: s.layout, category_nav: s.category_nav, font: s.font, corners: s.corners, data: parsed.data });
   return error ? fail("The template could not be saved.", 500) : NextResponse.json({ success: true }, { status: 201 });
 }
 

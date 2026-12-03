@@ -9,7 +9,7 @@ import { fillSite, siteValues } from "../lib/site/fill";
 import { localAllow } from "../lib/store/public-route";
 import { safeCss } from "../lib/store/css";
 import { existsSync } from "node:fs";
-import { isThemeId } from "../lib/store/themes";
+import { THEMES, contrast, isThemeId, themeFor } from "../lib/store/themes";
 
 describe("page blocks", () => {
   it("accepts every block with its defaults", () => {
@@ -94,6 +94,34 @@ describe("database permissions", () => {
     }
     const s = await db.query<any>("select bool_and(has_function_privilege('service_role', oid, 'execute')) can from pg_proc where proname in ('place_store_order','use_login_code')");
     expect(s.rows[0].can).toBe(true);
+  });
+});
+
+describe("templates and colours", () => {
+  it("gives every template its own layout", () => {
+    const layouts = SITE_TEMPLATES.map((t) => [t.header, t.hero, t.cards, t.filter].join("|"));
+    expect(new Set(layouts).size).toBe(SITE_TEMPLATES.length);
+    const openings = new Set(SITE_TEMPLATES.map((t) => t.hero)), styles = new Set(SITE_TEMPLATES.map((t) => t.cards));
+    expect(openings.size).toBeGreaterThanOrEqual(11);
+    expect(styles.size).toBeGreaterThanOrEqual(11);
+  });
+  it("offers each template several real colour sets", () => {
+    for (const t of SITE_TEMPLATES) {
+      expect(new Set(t.colours).size).toBeGreaterThanOrEqual(4);
+      expect(t.colours.every(isThemeId)).toBe(true);
+    }
+  });
+  it("keeps every colour set readable", () => {
+    for (const t of THEMES) {
+      expect([t.id, contrast(t.bg, t.ink) >= 7]).toEqual([t.id, true]);
+      for (const [a, b] of [[t.bg, t.soft], [t.card, t.soft], [t.accent, t.onAccent], [t.bg, t.accent]]) expect([t.id, a, b, contrast(a, b) >= 4.5]).toEqual([t.id, a, b, true]);
+    }
+  });
+  it("stays readable when an owner picks only a background", () => {
+    for (const bg of ["#000000", "#ffffff", "#123456", "#f0e0d0", "#888888"]) {
+      const t = themeFor("clean", null, bg);
+      expect(contrast(t.bg, t.ink)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

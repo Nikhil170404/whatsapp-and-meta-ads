@@ -13,7 +13,7 @@ export interface Store {
   is_published: boolean; is_suspended: boolean; cod_enabled: boolean; payment_link: string | null;
   razorpay_key_id: string | null; razorpay_key_secret: string | null; stripe_secret_key: string | null;
   layout: string; category_nav: string; sections: string[]; email_style: string; email_message: string | null;
-  motion: string; font: string; corners: string; custom_css: string | null; home_blocks: SiteData | null; home_draft: SiteData | null;
+  language: string; menu: { label: string; link: string }[]; header_style: string; bg_color: string | null; ink_color: string | null; motion: string; font: string; corners: string; custom_css: string | null; home_blocks: SiteData | null; home_draft: SiteData | null;
   custom_domain: string | null; domain_verified: boolean; created_at: string; updated_at: string;
 }
 
@@ -29,7 +29,7 @@ export interface Order {
   id: string; store_id: string; number: number; public_token: string;
   customer_name: string; customer_phone: string; customer_email: string | null; address: string; note: string | null;
   items: { id: string; name: string; price: number; qty: number }[];
-  subtotal: number; shipping: number; total: number; currency: Currency;
+  subtotal: number; shipping: number; total: number; discount: number; offer_code: string | null; currency: Currency;
   payment_method: PaymentMethod; payment_status: "unpaid" | "paid" | "refunded";
   status: "new" | "confirmed" | "shipped" | "delivered" | "cancelled";
   provider_ref: string | null; payment_ref: string | null; paid_at: string | null; created_at: string;

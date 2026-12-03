@@ -1148,6 +1148,9 @@ ALTER TABLE stores ADD COLUMN IF NOT EXISTS motion TEXT NOT NULL DEFAULT 'gentle
 ALTER TABLE stores ADD COLUMN IF NOT EXISTS font       TEXT NOT NULL DEFAULT 'sans';
 ALTER TABLE stores ADD COLUMN IF NOT EXISTS corners    TEXT NOT NULL DEFAULT 'soft';
 ALTER TABLE stores ADD COLUMN IF NOT EXISTS custom_css TEXT;
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS header_style TEXT NOT NULL DEFAULT 'left';
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS bg_color     TEXT;
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS ink_color    TEXT;
 
 -- Templates the platform owner makes from a finished store.
 CREATE TABLE IF NOT EXISTS platform_templates (
@@ -1160,6 +1163,7 @@ CREATE TABLE IF NOT EXISTS platform_templates (
   category_nav TEXT        NOT NULL,
   font         TEXT        NOT NULL DEFAULT 'sans',
   corners      TEXT        NOT NULL DEFAULT 'soft',
+  header_style TEXT        NOT NULL DEFAULT 'left',
   data         JSONB       NOT NULL,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -1249,6 +1253,33 @@ ALTER TABLE store_products ADD COLUMN IF NOT EXISTS options TEXT[] NOT NULL DEFA
 CREATE INDEX IF NOT EXISTS idx_store_products_store ON store_products(store_id, is_active, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_store_orders_store   ON store_orders(store_id, created_at DESC);
 
+-- Sales and discount codes. A code is typed by the shopper; an offer without one applies by itself.
+CREATE TABLE IF NOT EXISTS store_offers (
+  id           UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  store_id     UUID        NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+  name         TEXT        NOT NULL,
+  banner       TEXT,
+  kind         TEXT        NOT NULL CHECK (kind IN ('percent','amount')),
+  value        BIGINT      NOT NULL CHECK (value > 0),
+  scope        TEXT        NOT NULL DEFAULT 'all' CHECK (scope IN ('all','categories','products')),
+  categories   TEXT[]      NOT NULL DEFAULT '{}',
+  product_ids  UUID[]      NOT NULL DEFAULT '{}',
+  code         TEXT        CHECK (code ~ '^[A-Z0-9]{3,20}$'),
+  min_order    BIGINT      NOT NULL DEFAULT 0,
+  starts_at    TIMESTAMPTZ,
+  ends_at      TIMESTAMPTZ,
+  is_active    BOOLEAN     NOT NULL DEFAULT true,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (kind <> 'percent' OR value <= 90)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_store_offers_code ON store_offers(store_id, code) WHERE code IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_store_offers_store ON store_offers(store_id);
+ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS discount   BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS offer_code TEXT;
+ALTER TABLE stores       ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT 'en';
+ALTER TABLE stores       ADD COLUMN IF NOT EXISTS menu       JSONB  NOT NULL DEFAULT '[]'::jsonb;
+
+
 DROP TRIGGER IF EXISTS trg_stores_updated ON stores;
 CREATE TRIGGER trg_stores_updated BEFORE UPDATE ON stores FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 DROP TRIGGER IF EXISTS trg_store_products_updated ON store_products;
@@ -1267,6 +1298,11 @@ DECLARE
   lines JSONB := '[]'::jsonb;
   v_subtotal BIGINT := 0;
   v_shipping BIGINT := 0;
+  v_unit BIGINT;
+  v_discount BIGINT := 0;
+  v_eligible BIGINT := 0;
+  v_code TEXT := upper(NULLIF(trim(p_customer->>'code'), ''));
+  coupon RECORD;
   result store_orders;
 BEGIN
   SELECT * INTO s FROM stores WHERE id = p_store AND is_published AND NOT is_suspended FOR UPDATE;
@@ -1285,20 +1321,37 @@ BEGIN
       IF prod.stock < line.qty THEN RAISE EXCEPTION 'OUT_OF_STOCK:%', prod.name; END IF;
       UPDATE store_products SET stock = stock - line.qty WHERE id = prod.id;
     END IF;
-    v_subtotal := v_subtotal + prod.price * line.qty;
-    lines := lines || jsonb_build_object('id', prod.id, 'name', prod.name || CASE WHEN cardinality(prod.options) > 0 THEN ' (' || line.choice || ')' ELSE '' END, 'price', prod.price, 'qty', line.qty, 'tracked', prod.stock IS NOT NULL);
+    -- The best running sale for this product; never below one rupee or one dollar.
+    SELECT prod.price - COALESCE(MAX(LEAST(CASE WHEN f.kind = 'percent' THEN prod.price * f.value / 100 ELSE f.value END, GREATEST(prod.price - 100, 0))), 0)
+      INTO v_unit FROM store_offers f
+      WHERE f.store_id = p_store AND f.code IS NULL AND f.is_active
+        AND (f.starts_at IS NULL OR f.starts_at <= NOW()) AND (f.ends_at IS NULL OR f.ends_at > NOW())
+        AND (f.scope = 'all' OR (f.scope = 'categories' AND prod.category = ANY(f.categories)) OR (f.scope = 'products' AND prod.id = ANY(f.product_ids)));
+    v_subtotal := v_subtotal + v_unit * line.qty;
+    lines := lines || jsonb_build_object('id', prod.id, 'name', prod.name || CASE WHEN cardinality(prod.options) > 0 THEN ' (' || line.choice || ')' ELSE '' END, 'price', v_unit, 'was', prod.price, 'category', prod.category, 'qty', line.qty, 'tracked', prod.stock IS NOT NULL);
   END LOOP;
 
-  IF s.shipping_fee > 0 AND (s.free_shipping_over IS NULL OR v_subtotal < s.free_shipping_over) THEN
+  IF v_code IS NOT NULL THEN
+    SELECT * INTO coupon FROM store_offers f WHERE f.store_id = p_store AND f.code = v_code AND f.is_active
+      AND (f.starts_at IS NULL OR f.starts_at <= NOW()) AND (f.ends_at IS NULL OR f.ends_at > NOW());
+    IF NOT FOUND THEN RAISE EXCEPTION 'BAD_CODE'; END IF;
+    IF v_subtotal < coupon.min_order THEN RAISE EXCEPTION 'CODE_MINIMUM'; END IF;
+    SELECT COALESCE(SUM((l->>'price')::bigint * (l->>'qty')::int), 0) INTO v_eligible FROM jsonb_array_elements(lines) l
+      WHERE coupon.scope = 'all' OR (coupon.scope = 'categories' AND l->>'category' = ANY(coupon.categories)) OR (coupon.scope = 'products' AND (l->>'id')::uuid = ANY(coupon.product_ids));
+    IF v_eligible = 0 THEN RAISE EXCEPTION 'CODE_NOT_FOR_THESE'; END IF;
+    v_discount := LEAST(CASE WHEN coupon.kind = 'percent' THEN v_eligible * coupon.value / 100 ELSE LEAST(coupon.value, v_eligible) END, GREATEST(v_subtotal - 100, 0));
+  END IF;
+
+  IF s.shipping_fee > 0 AND (s.free_shipping_over IS NULL OR v_subtotal - v_discount < s.free_shipping_over) THEN
     v_shipping := s.shipping_fee;
   END IF;
   UPDATE stores SET order_seq = order_seq + 1 WHERE id = p_store RETURNING order_seq INTO s.order_seq;
 
   INSERT INTO store_orders (store_id, number, customer_name, customer_phone, customer_email, address, note,
-                            items, subtotal, shipping, total, currency, payment_method)
+                            items, subtotal, shipping, total, currency, payment_method, discount, offer_code)
   VALUES (p_store, s.order_seq, p_customer->>'name', p_customer->>'phone', NULLIF(p_customer->>'email', ''),
           p_customer->>'address', NULLIF(p_customer->>'note', ''),
-          lines, v_subtotal, v_shipping, v_subtotal + v_shipping, s.currency, p_method)
+          lines, v_subtotal, v_shipping, v_subtotal - v_discount + v_shipping, s.currency, p_method, v_discount, v_code)
   RETURNING * INTO result;
   RETURN result;
 END;
@@ -1357,6 +1410,7 @@ ALTER TABLE store_orders             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE store_pages              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE login_codes              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_templates       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE store_offers             ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE users                    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE wa_connections           ENABLE ROW LEVEL SECURITY;
@@ -1393,7 +1447,7 @@ BEGIN
         'users', 'wa_connections', 'wa_automations', 'wa_templates', 'wa_contacts',
         'wa_consent_logs', 'dsr_requests', 'wa_messages', 'team_members', 'wa_conversations',
         'wa_broadcasts', 'wa_broadcast_recipients', 'wa_usage', 'wa_api_keys',
-        'product_waitlist', 'worker_job_runs', 'worker_locks', 'wa_webhook_events', 'wa_flows', 'wa_flow_sessions', 'wa_leads', 'stores', 'store_products', 'store_orders', 'store_pages', 'login_codes', 'platform_templates'
+        'product_waitlist', 'worker_job_runs', 'worker_locks', 'wa_webhook_events', 'wa_flows', 'wa_flow_sessions', 'wa_leads', 'stores', 'store_products', 'store_orders', 'store_pages', 'login_codes', 'platform_templates', 'store_offers'
       )
   LOOP
     EXECUTE format('DROP POLICY IF EXISTS %I ON %I.%I', pol.policyname, pol.schemaname, pol.tablename);

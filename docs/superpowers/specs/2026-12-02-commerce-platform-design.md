@@ -24,7 +24,7 @@ Choosing a kind of business at sign-up publishes a website at once, without any 
 Payment keys and WhatsApp tokens are encrypted by the app. Customer names and addresses rely on the database host's disk encryption. All tables have row level security; store functions are callable by the server role only. Without Redis, visitor limits are per server only.
 
 ## Look and content
-Six opening styles, three letterings, three corner styles. Template photographs are CC0 (`public/photos/CREDITS.json`); gym and product launch use drawn art. Developers get custom CSS (paid, no outside files) and a page code view. The platform admin can save their own design as a template for everyone. The site has a tutorial, FAQ, seven guides and structured data.
+Each template has its own combination of top bar, opening, product style and category style (a test enforces this), with four colour sets each. 24 colour sets in all, checked for contrast; owners can pick their own background, text and button colours. Six letterings, three corner styles. Gallery pictures are made by `scripts/make-thumbs.mjs` with the app running. Template photographs are CC0 (`public/photos/CREDITS.json`); gym and product launch use drawn art. Developers get custom CSS (paid, no outside files) and a page code view. The platform admin can save their own design as a template for everyone. The site has a tutorial, FAQ, seven guides and structured data.
 
 ## Money
 ReplyKaro never holds a shop's sales money. Prices and stock are decided in the database. Online payments are confirmed by Razorpay's signature or by asking the provider.
